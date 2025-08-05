@@ -83,12 +83,21 @@ func (u *UserProcess) Login(userId int, userPwd string) (err error) {
 	var loginMsg message.LoginResMessage
 	err = json.Unmarshal([]byte(msg.Data), &loginMsg)
 
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
+	if loginMsg.Code == 200 {
+		fmt.Println("登录成功")
+		// 登录成功后，可以在这里处理登录成功后的逻辑，比如显示菜单
+		// 这里可以调用 ShowMenu() 函数来显示登录成功后的界面
+		go ProcessServerMsg(conn)
 
-	fmt.Println(loginMsg)
+		for {
+			ShowMenu()
+		}
+
+		return nil
+	} else if loginMsg.Code == 500 {
+		fmt.Println("登录失败:", loginMsg.Error)
+		return fmt.Errorf("登录失败: %s", loginMsg.Error)
+	}
 
 	return nil
 }

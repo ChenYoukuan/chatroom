@@ -1,6 +1,9 @@
 package process
 
-import "fmt"
+import (
+	"fmt"
+	"chatroom/client/utils"
+)
 
 //显示登录成功后的界面
 func ShowMenu() {
@@ -27,4 +30,25 @@ func ShowMenu() {
 		fmt.Println("无效选择")
 		ShowMenu() // 重新显示菜单	
 	}
+}
+
+
+
+//和服务器端保持通讯
+func ProcessServerMsg(conn net.Conn){
+	//创建 transfer 示例
+	tf := &utils.Transfer{
+		Conn : conn,
+	}
+	for {
+		fmt.Println("客户端正在等待服务器发送的消息...")
+		msg, err := tf.ReadPkg()
+		if err != nil {
+			fmt.Println("tf.Read err = ", err)
+			return 
+		}
+		//处理读到的消息
+		fmt.Println(msg)
+	}
+
 }

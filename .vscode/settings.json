@@ -1,0 +1,6 @@
+{
+    "go.languageServerExperimentalFeatures": {
+        "diagnostics": false
+    },
+    "go.useLanguageServer": false
+}

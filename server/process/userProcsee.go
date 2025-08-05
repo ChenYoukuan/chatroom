@@ -2,7 +2,7 @@ package process
 
 import (
 	"chatroom/common/message"
-	"chatroom/server/utils"
+	"chatroom/client/utils"
 	"encoding/json"
 	"fmt"
 	"net"
