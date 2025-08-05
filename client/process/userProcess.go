@@ -1,0 +1,94 @@
+package process
+
+import (
+	"chatroom/client/utils"
+	"chatroom/common/message"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"net"
+)
+
+type UserProcess struct {
+}
+
+func (u *UserProcess) Login(userId int, userPwd string) (err error) {
+	// fmt.Println("userId:", userId, ", userPwd:", userPwd)
+	// return nil
+	conn, err := net.Dial("tcp", "localhost:8080")
+	if err != nil {
+		fmt.Println("连接服务器失败:", err)
+		// 连接失败，返回错误
+		return err
+	}
+
+	defer conn.Close()
+
+	var msg message.Message
+	msg.Type = message.LoginMessageType
+
+	//构造一个LoginMessage 结构体
+	var loginMessage message.LoginMessage
+	loginMessage.UserId = userId
+	loginMessage.UserPwd = userPwd
+
+	//将loginMessage序列化为字符串
+	data, err := json.Marshal(loginMessage)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return err
+	}
+
+	//将序列化后的数据赋值给message.Data
+	msg.Data = string(data)
+
+	//将message序列化为字符串
+	data, err = json.Marshal(msg)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return err
+	}
+
+	var pkgLen uint32 = uint32(len(data))
+	//将数据包长度转换为字节切片
+	pkgLenBytes := make([]byte, 4)
+	binary.BigEndian.PutUint32(pkgLenBytes, pkgLen)
+
+	//将数据包长度发送给服务器
+	_, err = conn.Write(pkgLenBytes)
+	if err != nil {
+		fmt.Println("发送数据包长度失败:", err)
+		return err
+	}
+
+	//将序列化后的数据发送给服务器
+	_, err = conn.Write(data)
+	if err != nil {
+		fmt.Println("发送失败:", err)
+		return err
+	}
+
+	//这里还需要处理服务器端返回的消息
+	// msg, err = readPkg(conn)
+	tf := &utils.Transfer{
+		Conn: conn,
+	}
+	msg, err = tf.ReadPkg()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	//将 msg 的data部分，反序列化
+	var loginMsg message.LoginResMessage
+	err = json.Unmarshal([]byte(msg.Data), &loginMsg)
+
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	fmt.Println(loginMsg)
+
+	return nil
+}
