@@ -26,7 +26,10 @@ func (this *Processor) serverProcessMessage(msg *message.Message) (err error) {
 		err = up.ServerProcessLogin(msg)
 	//处理注册
 	case message.RegisterMessageType:
-
+		up := &process.UserProcess{
+			Conn: this.Conn,
+		}
+		err = up.ServerProcessRegister(msg)
 	default:
 		err = errors.New("未知消息类型")
 	}

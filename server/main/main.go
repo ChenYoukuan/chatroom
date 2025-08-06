@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"net"
+	"time"
+	"chatroom/server/model"
 )
 
 func processConnection(conn net.Conn) {
@@ -18,8 +20,26 @@ func processConnection(conn net.Conn) {
 	}
 }
 
+func initUserDao() {
+	//这里可以初始化 UserDao 实例
+	//例如：myUserDao = model.NewUserDao(pool)
+	model.MyUserDao = model.NewUserDao(pool)
+	if model.MyUserDao == nil {
+		fmt.Println("UserDao 实例初始化失败")
+		return
+	}
+	fmt.Println("UserDao 实例已初始化")
+}
+
+
 func main() {
 
+	initPool("localhost:6379", 16, 0, 300*time.Second)
+	initUserDao()
+	if pool == nil {
+		fmt.Println("Redis 连接池初始化失败")
+		return
+	}
 	fmt.Println("服务器在8080端口监听...")
 
 	listen, err := net.Listen("tcp", "localhost:8080")

@@ -7,6 +7,7 @@ import (
 
 var userId int
 var userPwd string
+var userName string
 
 func main() {
 	//接收用户的选择
@@ -40,7 +41,21 @@ func main() {
 				process.ShowMenu()
 			}
 		case 2:
+			// 进行用户注册
 			fmt.Println("注册用户")
+			fmt.Println("请输入用户的id号:")
+			fmt.Scanf("%d\n", &userId)
+			fmt.Println("请输入用户的密码:")
+			fmt.Scanf("%s\n", &userPwd)
+			fmt.Println("请输入用户的姓名:")
+			fmt.Scanf("%s\n", &userName)
+			up := &process.UserProcess{}
+			err := up.Register(userId, userPwd, userName)
+			if err != nil {
+				fmt.Println("注册失败:", err)
+			} else {
+				fmt.Println("注册成功，请登录")
+			}
 		case 3:
 			fmt.Println("退出聊天室")
 		default:

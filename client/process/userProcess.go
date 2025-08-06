@@ -12,9 +12,77 @@ import (
 type UserProcess struct {
 }
 
+func (u *UserProcess) Register(userId int, userPwd, userName string) (err error) {
+	// 连接服务器
+	conn, err := net.Dial("tcp", "localhost:8080")
+	if err != nil {
+		fmt.Println("连接服务器失败:", err)
+		// 连接失败，返回错误
+		return err
+	}
+
+	defer conn.Close()
+
+	var msg message.Message
+	msg.Type = message.RegisterMessageType
+
+	//构造一个LoginMessage 结构体
+	var registerMessage message.RegisterMessage
+	registerMessage.User.UserId = userId
+	registerMessage.User.UserPwd = userPwd
+	registerMessage.User.UserName = userName
+
+	data, err := json.Marshal(registerMessage)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return err
+	}
+
+	//将registerMessage序列化为字符串
+	msg.Data = string(data)
+	//将message序列化为字符串
+	data, err = json.Marshal(msg)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return err
+	}
+
+	tf := &utils.Transfer{
+		Conn: conn,
+	}
+
+	// 发送数据给服务器端
+	err = tf.WritePkg(data)
+	if err != nil {
+		fmt.Println("发送数据包失败:", err)
+		return err
+	}
+
+	msg, err = tf.ReadPkg()
+	if err != nil {
+		fmt.Println("读取服务器返回的消息失败:", err)
+		return err
+	}
+	fmt.Println(msg)
+	//将 msg 的data部分，反序列化
+	var regResMsg message.RegisterResMessage
+	err = json.Unmarshal([]byte(msg.Data), &regResMsg)
+
+	fmt.Println("服务器返回的注册结果:", regResMsg)
+
+	if regResMsg.Code == 200 {
+		fmt.Println("注册成功")
+		fmt.Println("请登录")
+	} else {
+		fmt.Println("注册失败:", regResMsg.Error)
+		return fmt.Errorf("注册失败: %s", regResMsg.Error)
+	}
+
+	return nil
+}
+
 func (u *UserProcess) Login(userId int, userPwd string) (err error) {
-	// fmt.Println("userId:", userId, ", userPwd:", userPwd)
-	// return nil
+	// 连接服务器
 	conn, err := net.Dial("tcp", "localhost:8080")
 	if err != nil {
 		fmt.Println("连接服务器失败:", err)
@@ -61,6 +129,8 @@ func (u *UserProcess) Login(userId int, userPwd string) (err error) {
 		return err
 	}
 
+	fmt.Printf("客户端，发送消息包长度=%d, 内容=%s\n", pkgLen, string(data))
+
 	//将序列化后的数据发送给服务器
 	_, err = conn.Write(data)
 	if err != nil {
@@ -93,8 +163,7 @@ func (u *UserProcess) Login(userId int, userPwd string) (err error) {
 			ShowMenu()
 		}
 
-		return nil
-	} else if loginMsg.Code == 500 {
+	} else {
 		fmt.Println("登录失败:", loginMsg.Error)
 		return fmt.Errorf("登录失败: %s", loginMsg.Error)
 	}

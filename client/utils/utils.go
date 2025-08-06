@@ -39,7 +39,7 @@ func (this *Transfer) ReadPkg() (msg message.Message, err error) {
 		err = errors.New("反序列化失败\n")
 		return msg, err
 	}
-
+	fmt.Println("ReadPkg()解析的消息:", msg)
 	return msg, nil
 }
 

@@ -4,6 +4,7 @@ const (
 	LoginMessageType    = "LoginMes"
 	LoginResMessageType = "LoginResMes"
 	RegisterMessageType = "RegisterMes"
+	RegisterResMessageType = "RegisterResMes"
 )
 
 type Message struct {
@@ -23,5 +24,10 @@ type LoginResMessage struct {
 }
 
 type RegisterMessage struct {
-	//...
+	User User `json:"user"`
+}
+
+type RegisterResMessage struct {
+	Code  int    `json:"code"`  // 200表示注册成功
+	Error string `json:"error"` // 如果注册失败，返回错误信息
 }
