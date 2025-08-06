@@ -3,7 +3,9 @@ package process
 import (
 	"fmt"
 	"chatroom/client/utils"
+	"chatroom/common/message"
 	"net"
+	"encoding/json"
 )
 
 //显示登录成功后的界面
@@ -20,9 +22,17 @@ func ShowMenu() {
 	fmt.Scanf("%d\n", &choice)
 	switch choice {
 	case 1:
-		fmt.Println("显示在线用户列表")
+		outputOnlineUsers()
 	case 2:
-		fmt.Println("发送消息")
+		fmt.Print("请输入要发送的消息: ")
+		var content string
+		fmt.Scanf("%s\n", &content)
+		smsProcess := SmsProcess{}
+		err := smsProcess.SendGroupMsg(content)
+		if err != nil {
+			fmt.Println("发送消息失败:", err)
+			return
+		}
 	case 3:
 		fmt.Println("信息列表")
 	case 4:
@@ -49,7 +59,22 @@ func ProcessServerMsg(conn net.Conn){
 			return 
 		}
 		//处理读到的消息
-		fmt.Println(msg)
+		// fmt.Println(msg)
+		switch msg.Type {
+		case message.NotifyUserStatusMessageType: //用户状态通知消息
+			//有人上线了	
+			var notifyMsg message.NotifyUserStatusMessage
+			err := json.Unmarshal([]byte(msg.Data), &notifyMsg)
+			if err != nil {
+				fmt.Println("json.Unmarshal err = ", err)
+				return
+			}
+			updateUserStatus(&notifyMsg)
+		case message.SmsMessageType: //群发消息
+			outputGroupMsg(&msg)
+		default:
+			fmt.Println("服务器端返回了一个未知的消息类型")
+		}
 	}
 
 }

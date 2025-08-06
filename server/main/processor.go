@@ -16,6 +16,9 @@ type Processor struct {
 // 编写一个ServerProcessMessage函数
 // 该函数专门处理登录请求
 func (this *Processor) serverProcessMessage(msg *message.Message) (err error) {
+
+	fmt.Println("serverProcessMessage() called, msg:", msg)
+
 	switch msg.Type {
 	//处理登录请求
 	case message.LoginMessageType:
@@ -30,6 +33,11 @@ func (this *Processor) serverProcessMessage(msg *message.Message) (err error) {
 			Conn: this.Conn,
 		}
 		err = up.ServerProcessRegister(msg)
+	//处理群发消息
+	case message.SmsMessageType:
+	//处理未知消息
+		smsProcess := &process.SmsProcess{}
+		err = smsProcess.ServerProcessSms(msg)
 	default:
 		err = errors.New("未知消息类型")
 	}

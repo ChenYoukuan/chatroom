@@ -11,7 +11,56 @@ import (
 
 type UserProcess struct {
 	Conn net.Conn
+	UserId int
+
 }
+
+//编写通知所有在线用户的函数
+func (this *UserProcess) NotifyAllOnlineUsers(userId int) {
+	//遍历 MyUserMgr.onlineUsers
+	var notifyMsg message.Message
+	notifyMsg.Type = message.NotifyUserStatusMessageType
+
+	for id, user := range MyUserMgr.onlineUsers {
+		if id != userId { // 不通知自己
+			user.NotifyOthersOnline(userId)
+		}
+	}
+}
+
+func (this *UserProcess) NotifyOthersOnline(userId int) {
+	var msg message.Message
+	msg.Type = message.NotifyUserStatusMessageType
+
+	var notifyMsg message.NotifyUserStatusMessage
+	notifyMsg.UserId = userId
+	notifyMsg.UserStatus = message.UserOnline // 1表示在线
+
+	data, err := json.Marshal(notifyMsg)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return
+	}
+	msg.Data = string(data)
+
+	//将msg序列化为字符串
+	data, err = json.Marshal(msg)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return
+	}
+	tf := &utils.Transfer{
+		Conn: this.Conn,
+	}
+	err = tf.WritePkg(data)
+	if err != nil {
+		fmt.Println("写入数据包失败:", err)
+		return
+	}
+}
+
+
+
 
 func (this *UserProcess) ServerProcessLogin(msg *message.Message) (err error) {
 	//先从msg 中取出 msg.data 并直接反序列化成 LoginMessage
@@ -57,13 +106,21 @@ func (this *UserProcess) ServerProcessLogin(msg *message.Message) (err error) {
 		}
 	}else {
 		loginResMsg.Code = 200
+		this.UserId = loginMsg.UserId // 保存用户ID
+		MyUserMgr.AddOnlineUser(this)
+		//通知其他在线用户，我上线了
+		this.NotifyAllOnlineUsers(loginMsg.UserId)
+		//遍历 MyUserMgr.onlineUsers
+		for id, _ := range MyUserMgr.onlineUsers {
+			loginResMsg.UsersId = append(loginResMsg.UsersId, id)
+		}
 	}
 
 	//将 loginResMsg 序列化为字符串
-	data, err1 := json.Marshal(loginResMsg)
-	if err1 != nil {
-		fmt.Println("序列化失败:", err1)
-		return err1
+	data, err := json.Marshal(loginResMsg)
+	if err != nil {
+		fmt.Println("序列化失败:", err)
+		return err
 	}
 	//将序列化后的数据赋值给 resmsg.Data
 	resmsg.Data = string(data)

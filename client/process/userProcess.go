@@ -154,9 +154,26 @@ func (u *UserProcess) Login(userId int, userPwd string) (err error) {
 	err = json.Unmarshal([]byte(msg.Data), &loginMsg)
 
 	if loginMsg.Code == 200 {
+
+		curUser.Conn = conn //将当前用户的连接赋值给curUser
+		curUser.UserId = userId
+		curUser.UserStatus = message.UserOnline // 设置当前用户状态为在线
+
 		fmt.Println("登录成功")
+		fmt.Println("在线用户列表:", loginMsg.UsersId)
+		for _, id := range loginMsg.UsersId {
+			if id != userId {
+				fmt.Printf("用户ID: %d\n", id)
+				user := &message.User{
+					UserId:   id,
+					UserStatus: message.UserOnline,
+				}
+				onlineUsers[id] = user	
+			}
+		}
 		// 登录成功后，可以在这里处理登录成功后的逻辑，比如显示菜单
 		// 这里可以调用 ShowMenu() 函数来显示登录成功后的界面
+
 		go ProcessServerMsg(conn)
 
 		for {
